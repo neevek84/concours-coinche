@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="clair">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Mode « application » plein écran sur iPhone (Ajouter à l'écran d'accueil) -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Coinche">
+<meta name="theme-color" content="#1d6f42">
+<title>Concours de Coinche – Gestion de tournoi</title>
+<style>
+/* ===================================================================
+   STYLES – conception mobile-first, mode clair / sombre
+   =================================================================== */
+:root{
+  --bg:#f4f5f7; --surface:#ffffff; --surface-2:#eef0f3;
+  --texte:#1d2330; --texte-doux:#5b6472; --bordure:#d9dde3;
+  --accent:#1d6f42; --accent-fonce:#155330; --accent-doux:#e3f1e9;
+  --danger:#c0392b; --danger-doux:#fbe9e7;
+  --or:#d4af37; --argent:#9aa3ad; --bronze:#b07d46;
+  --ombre:0 1px 3px rgba(0,0,0,.12),0 1px 2px rgba(0,0,0,.06);
+  --rayon:12px;
+}
+html[data-theme="sombre"]{
+  --bg:#13161c; --surface:#1d222b; --surface-2:#262c37;
+  --texte:#e7eaef; --texte-doux:#97a1b0; --bordure:#333b48;
+  --accent:#3fae6b; --accent-fonce:#2f8a52; --accent-doux:#1f3328;
+  --danger:#e57368; --danger-doux:#3a2522;
+  --ombre:0 1px 3px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg);color:var(--texte);line-height:1.45;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+h1,h2,h3{margin:0 0 .5rem;line-height:1.2}
+h1{font-size:1.25rem}h2{font-size:1.1rem}h3{font-size:1rem}
+p{margin:.4rem 0}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:.7rem 1rem;
+  background:var(--accent);color:#fff;font-weight:600;transition:filter .15s}
+button:active{filter:brightness(.9)}
+button.secondaire{background:var(--surface-2);color:var(--texte);border:1px solid var(--bordure)}
+button.danger{background:var(--danger)}
+button.lien{background:none;color:var(--accent);padding:.3rem .4rem;font-weight:600}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{font:inherit;padding:.6rem;border:1px solid var(--bordure);border-radius:8px;
+  background:var(--surface);color:var(--texte);width:100%}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+label{font-size:.85rem;color:var(--texte-doux);display:block;margin-bottom:.2rem}
+.app{max-width:760px;margin:0 auto;padding:0 .8rem 5rem}
+header.barre{position:sticky;top:0;z-index:20;background:var(--surface);
+  border-bottom:1px solid var(--bordure);display:flex;align-items:center;
+  gap:.5rem;padding:.6rem .8rem;margin:0 -.8rem .8rem}
+header.barre h1{flex:1;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icone-btn{background:var(--surface-2);color:var(--texte);border:1px solid var(--bordure);
+  padding:.45rem .6rem;font-size:1rem}
+.carte{background:var(--surface);border:1px solid var(--bordure);border-radius:var(--rayon);
+  padding:1rem;margin-bottom:.8rem;box-shadow:var(--ombre)}
+.carte.cliquable{cursor:pointer}
+.carte.cliquable:active{filter:brightness(.97)}
+.ligne{display:flex;gap:.6rem;align-items:center}
+.ligne.entre{justify-content:space-between}
+.col{display:flex;flex-direction:column;gap:.6rem}
+.grille2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.menu-grille{display:grid;gap:.7rem}
+.badge{display:inline-block;background:var(--surface-2);border:1px solid var(--bordure);
+  border-radius:999px;padding:.15rem .6rem;font-size:.78rem;color:var(--texte-doux)}
+.badge.ok{background:var(--accent-doux);color:var(--accent-fonce);border-color:var(--accent)}
+.muet{color:var(--texte-doux);font-size:.85rem}
+.tag-save{position:fixed;right:.6rem;bottom:.6rem;z-index:50;background:var(--surface);
+  border:1px solid var(--bordure);border-radius:999px;padding:.35rem .7rem;font-size:.75rem;
+  color:var(--texte-doux);box-shadow:var(--ombre);opacity:.9}
+.tag-save.alerte{background:var(--danger-doux);color:var(--danger);border-color:var(--danger);opacity:1}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{padding:.5rem .4rem;text-align:center;border-bottom:1px solid var(--bordure)}
+th{color:var(--texte-doux);font-weight:600;font-size:.8rem}
+td.eq{text-align:left;font-weight:600}
+/* Mise en page partie : colonnes matchs / classement (responsive) */
+.deux-colonnes{display:flex;flex-direction:column;gap:.8rem}
+.col-matchs h2,.col-classement h2{font-size:1rem}
+/* Carte d'une rencontre (duel) */
+.match .duel{display:flex;align-items:stretch;gap:.5rem;margin-top:.6rem}
+.match .cote{flex:1;display:flex;flex-direction:column;gap:.3rem;
+  align-items:center;justify-content:center;padding:.6rem .4rem;
+  border:1px solid var(--bordure);border-radius:10px;background:var(--surface-2)}
+.match .cote .nom{font-weight:700;text-align:center;word-break:break-word}
+.match .cote .pts{font-size:1.5rem;font-weight:800}
+.match .cote.vainqueur{background:var(--accent-doux);border-color:var(--accent)}
+html[data-theme="sombre"] .match .cote.vainqueur{background:var(--accent-doux)}
+.match .vs{align-self:center;color:var(--texte-doux);font-size:.85rem;
+  font-weight:600;flex:0 0 auto}
+.match .duel.saisie .cote{background:var(--surface)}
+.score-input{width:100%;text-align:center;font-size:1.4rem;font-weight:700;
+  padding:.55rem .3rem}
+.col-classement table{font-size:.86rem}
+/* Tableau de saisie de tous les matchs d'une partie */
+.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.matchs th,table.matchs td{padding:.5rem .35rem;vertical-align:middle}
+table.matchs td.eq{text-align:left;font-weight:700;word-break:break-word}
+table.matchs td.num{width:5.5rem}
+table.matchs .score-input{font-size:1.15rem;padding:.45rem .2rem}
+table.matchs td.vainqueur{background:var(--accent-doux)}
+html[data-theme="sombre"] table.matchs td.vainqueur{background:var(--accent-doux)}
+@media(min-width:760px){
+  .deux-colonnes{flex-direction:row;align-items:flex-start}
+  .col-matchs{flex:1 1 auto;min-width:0}
+  .col-classement{flex:0 0 300px;position:sticky;top:64px}
+}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:.5rem;margin:1rem 0}
+.marche{flex:1;text-align:center;border-radius:10px 10px 0 0;padding:.6rem .3rem;color:#1d2330}
+.marche.p1{background:var(--or);min-height:130px}
+.marche.p2{background:var(--argent);min-height:100px}
+.marche.p3{background:var(--bronze);min-height:80px}
+.marche .nom{font-weight:700;font-size:.85rem;word-break:break-word}
+.banniere{background:var(--accent-doux);border:1px solid var(--accent);
+  color:var(--accent-fonce);border-radius:var(--rayon);padding:.9rem;margin-bottom:.8rem}
+html[data-theme="sombre"] .banniere{color:var(--texte)}
+.avert{background:var(--danger-doux);border:1px solid var(--danger);color:var(--danger);
+  border-radius:var(--rayon);padding:.9rem;margin-bottom:.8rem}
+.bloc-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.6rem}
+.bloc-actions button{flex:1;min-width:130px}
+.sep{height:1px;background:var(--bordure);margin:.8rem 0}
+.aide-bonus{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.3rem}
+.aide-bonus button{flex:0;padding:.35rem .6rem;font-size:.78rem;background:var(--surface-2);
+  color:var(--texte);border:1px solid var(--bordure)}
+/* Modale */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;
+  display:flex;align-items:center;justify-content:center;padding:1rem}
+.modale{background:var(--surface);border-radius:var(--rayon);padding:1.2rem;
+  max-width:420px;width:100%;box-shadow:var(--ombre)}
+.modale .bloc-actions{margin-top:1rem}
+@media(min-width:560px){h1{font-size:1.4rem}.app{padding:0 1.2rem 5rem}}
+@media print{
+  header.barre,.tag-save,.bloc-actions,button{display:none!important}
+  body{background:#fff;color:#000}
+}
+</style>
+</head>
+<body>
+<div id="racine"></div>
+<div class="tag-save" id="tagSave">En attente…</div>
+<div id="zoneModale"></div>
+
+<script>
+"use strict";
+/* ===================================================================
+   APPLICATION DE GESTION D'UN CONCOURS DE COINCHE
+   - 100% client, stockage localStorage, aucun backend
+   - Tout l'état est conservé dans la variable `etat`
+   =================================================================== */
+
+/* ----------------------- Constantes du règlement ------------------ */
+const NB_PARTIES        = 3;      // 3 parties (rondes) en phase de poules
+const NB_MENES          = 12;     // 12 mènes ouvertes par partie
+const SEUIL_ARRET       = 3000;   // arrêt anticipé dès 3000 pts
+const POINTS_MENE_STD   = 162;    // total habituel d'une mène (hors annonces)
+const BONUS_CAPOTE      = 500;    // annonce Capote
+const BONUS_GENERALE    = 750;    // annonce Générale
+const SCORE_MAX_PLAUSIBLE = 4000; // garde-fou « score aberrant » sur un total
+                                  // (arrêt à 3000 + dernière mène ⇒ ~3200 max réel)
+
+/* Clés de stockage local */
+const CLE_EN_COURS  = "coinche_tournoi_en_cours";
+const CLE_BACKUP    = "coinche_tournoi_backup";
+const CLE_HISTO     = "coinche_historique";
+const CLE_THEME     = "coinche_theme";
+
+/* ----------------------- État applicatif -------------------------- */
+let etat = {
+  vue: "menu",        // vue courante du routeur
+  tournoi: null,      // tournoi actif (ou null)
+  detailId: null,     // id du tournoi consulté dans l'historique
+  stockageKO: false   // vrai si localStorage est indisponible/plein
+};
+
+/* ----------------------- Utilitaires ------------------------------ */
+function uuid(){
+  // Génère un identifiant unique simple
+  return "t-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
+}
+function maintenantISO(){ return new Date().toISOString(); }
+function heureCourte(d){
+  const x = d ? new Date(d) : new Date();
+  return x.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+}
+function dateLisible(iso){
+  if(!iso) return "—";
+  return new Date(iso).toLocaleDateString("fr-FR",
+    {day:"2-digit",month:"long",year:"numeric"});
+}
+function echap(s){
+  // Échappement HTML pour éviter toute injection via les noms saisis
+  return String(s??"").replace(/[&<>"']/g,c=>(
+    {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function nomEquipe(t,id){
+  const e=(t.equipes||[]).find(e=>e.id===id);
+  return e?e.nom:"?";
+}
+
+/* ===================================================================
+   PERSISTANCE – localStorage, backup, historique, export/import
+   =================================================================== */
+
+/** Sauvegarde l'état actif + une copie de secours (backup).
+ *  Appelée après CHAQUE action et toutes les 15 s. */
+function sauvegarder(silencieux){
+  if(!etat.tournoi) return;
+  try{
+    // 1) On bascule l'ancienne sauvegarde vers la clé backup (filet de sécurité)
+    const ancien = localStorage.getItem(CLE_EN_COURS);
+    if(ancien) localStorage.setItem(CLE_BACKUP, ancien);
+    // 2) On écrit l'état courant
+    localStorage.setItem(CLE_EN_COURS, JSON.stringify(etat.tournoi));
+    etat.stockageKO = false;
+    majTagSave(false, heureCourte());
+  }catch(err){
+    // localStorage plein ou indisponible → avertissement clair
+    etat.stockageKO = true;
+    majTagSave(true);
+    if(!silencieux) afficherAvertStockage();
+  }
+}
+
+/** Met à jour l'indicateur visuel discret de sauvegarde. */
+function majTagSave(ko, heure){
+  const el=document.getElementById("tagSave");
+  if(!el) return;
+  if(ko){
+    el.className="tag-save alerte";
+    el.textContent="⚠ Sauvegarde impossible — exportez !";
+  }else{
+    el.className="tag-save";
+    el.textContent="✓ Sauvegardé à "+(heure||heureCourte());
+  }
+}
+
+/** Lecture sécurisée du JSON dans une clé. */
+function lireJSON(cle){
+  try{ const v=localStorage.getItem(cle); return v?JSON.parse(v):null; }
+  catch(_){ return null; }
+}
+
+/** Récupère le tableau d'historique. */
+function lireHistorique(){
+  const h=lireJSON(CLE_HISTO);
+  return Array.isArray(h)?h:[];
+}
+
+/** Ajoute (ou remplace) un tournoi dans l'historique. */
+function archiverDansHistorique(t){
+  if(!t) return;
+  try{
+    const histo=lireHistorique();
+    const i=histo.findIndex(x=>x.id===t.id);
+    const copie=JSON.parse(JSON.stringify(t));
+    if(i>=0) histo[i]=copie; else histo.push(copie);
+    localStorage.setItem(CLE_HISTO, JSON.stringify(histo));
+  }catch(_){ afficherAvertStockage(); }
+}
+
+/** Supprime un tournoi de l'historique. */
+function supprimerDeHistorique(id){
+  try{
+    const histo=lireHistorique().filter(x=>x.id!==id);
+    localStorage.setItem(CLE_HISTO, JSON.stringify(histo));
+  }catch(_){ afficherAvertStockage(); }
+}
+
+/** Avertissement de stockage + proposition d'export. */
+function afficherAvertStockage(){
+  ouvrirModale(`
+    <h2>⚠ Stockage indisponible</h2>
+    <p>Le navigateur ne peut pas enregistrer (mémoire pleine ou mode privé).
+       Vos données risquent d'être perdues si vous fermez l'onglet.</p>
+    <p><strong>Exportez le tournoi maintenant</strong> pour le conserver hors du navigateur.</p>
+    <div class="bloc-actions">
+      <button onclick="exporterTournoi(etat.tournoi)">Exporter le tournoi (JSON)</button>
+      <button class="secondaire" onclick="fermerModale()">Fermer</button>
+    </div>`);
+}
+
+/** Exporte un tournoi sous forme de fichier JSON téléchargeable. */
+function exporterTournoi(t){
+  if(!t){ alert("Aucun tournoi à exporter."); return; }
+  const blob=new Blob([JSON.stringify(t,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="coinche_"+(t.nom||"tournoi").replace(/[^\w-]+/g,"_")+".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(a.href);
+}
+
+/** Importe un tournoi depuis un fichier JSON. */
+function importerFichier(input){
+  const f=input.files&&input.files[0];
+  if(!f) return;
+  const lect=new FileReader();
+  lect.onload=()=>{
+    try{
+      const t=JSON.parse(lect.result);
+      if(!t||!t.id||!Array.isArray(t.equipes)) throw new Error("format");
+      // On archive le tournoi en cours avant de charger l'import
+      if(etat.tournoi) archiverDansHistorique(etat.tournoi);
+      if(t.statut==="termine"){
+        archiverDansHistorique(t);
+        alert("Tournoi importé dans l'historique.");
+        etat.tournoi=null; localStorage.removeItem(CLE_EN_COURS);
+        aller("historique");
+      }else{
+        etat.tournoi=t; sauvegarder();
+        aller("partie");
+      }
+    }catch(_){ alert("Fichier invalide : ce n'est pas un tournoi de coinche valide."); }
+  };
+  lect.readAsText(f);
+}
+
+/* ===================================================================
+   LOGIQUE MÉTIER – cumuls, classement, appariements, phases finales
+   =================================================================== */
+
+/** Score final d'une rencontre pour chaque équipe.
+ *  (Compatibilité ascendante : si une vieille sauvegarde contient encore
+ *   un détail par mènes, on en fait la somme.) */
+function cumulRencontre(r){
+  if(Array.isArray(r.menes) && r.scoreA==null && r.scoreB==null){
+    let a=0,b=0;
+    for(const m of r.menes){ if(m){ a+=Number(m.scoreA)||0; b+=Number(m.scoreB)||0; } }
+    return {a,b};
+  }
+  return {a:Number(r.scoreA)||0, b:Number(r.scoreB)||0};
+}
+
+/** Une rencontre est validable dès que les deux scores sont saisis. */
+function rencontreValidable(r){
+  if(Array.isArray(r.menes) && r.scoreA==null && r.scoreB==null){
+    // ancienne structure : tolérée pour les sauvegardes antérieures
+    const {a,b}=cumulRencontre(r);
+    return a>0 || b>0;
+  }
+  return r.scoreA!=null && r.scoreB!=null;
+}
+
+/** Gagnant d'une rencontre (id équipe, ou null si scores égaux). */
+function gagnantRencontre(r){
+  const {a,b}=cumulRencontre(r);
+  if(a===b) return null;
+  return a>b ? r.equipeA : r.equipeB;
+}
+
+/** Départage déterministe et stable (équivaut à un tirage au sort figé,
+ *  identique à chaque ouverture, sans persistance nécessaire). */
+function departageHash(t,id){
+  let s=(t.id||"")+"#"+id, h=2166136261>>>0;
+  for(let i=0;i<s.length;i++){ h=(h^s.charCodeAt(i))>>>0; h=(h*16777619)>>>0; }
+  return h;
+}
+
+/** Confrontation directe entre deux équipes (rencontres communes terminées).
+ *  Retourne -1 si idX devant, 1 si idY devant, 0 si non départageable. */
+function confrontationDirecte(t,idX,idY){
+  let x=0,y=0,joue=false;
+  for(const p of t.parties) for(const r of p.rencontres){
+    if(!r.termine) continue;
+    const {a,b}=cumulRencontre(r);
+    if(r.equipeA===idX && r.equipeB===idY){ x+=a; y+=b; joue=true; }
+    else if(r.equipeA===idY && r.equipeB===idX){ y+=a; x+=b; joue=true; }
+  }
+  if(!joue || x===y) return 0;
+  return x>y ? -1 : 1;
+}
+
+/** Classement général — AUCUNE ÉGALITÉ POSSIBLE.
+ *  Critères successifs (usage en concours de coinche) :
+ *   1) parties gagnées
+ *   2) points cumulés
+ *   3) différentiel (points marqués − encaissés)
+ *   4) confrontation directe entre les équipes à égalité
+ *   5) départage déterministe (tirage au sort figé) — garantit un ordre strict */
+function classementGeneral(t){
+  const stats={};
+  for(const e of t.equipes)
+    stats[e.id]={id:e.id,nom:e.nom,gagnees:0,points:0,encaisses:0,diff:0,jouees:0};
+  for(const p of t.parties){
+    for(const r of p.rencontres){
+      const {a,b}=cumulRencontre(r);
+      if(stats[r.equipeA]){ stats[r.equipeA].points+=a; stats[r.equipeA].encaisses+=b; }
+      if(stats[r.equipeB]){ stats[r.equipeB].points+=b; stats[r.equipeB].encaisses+=a; }
+      if(r.termine){
+        if(stats[r.equipeA]) stats[r.equipeA].jouees++;
+        if(stats[r.equipeB]) stats[r.equipeB].jouees++;
+        const g=gagnantRencontre(r);
+        if(g!=null && stats[g]) stats[g].gagnees++;
+      }
+    }
+  }
+  for(const s of Object.values(stats)) s.diff=s.points-s.encaisses;
+  return Object.values(stats).sort((x,y)=>
+    y.gagnees-x.gagnees ||
+    y.points-x.points ||
+    y.diff-x.diff ||
+    confrontationDirecte(t,x.id,y.id) ||
+    (departageHash(t,x.id)-departageHash(t,y.id)) ||
+    (x.id-y.id));
+}
+
+/** Crée une rencontre vide entre deux équipes (score final par équipe). */
+function nouvelleRencontre(idA,idB){
+  return { equipeA:idA, equipeB:idB, scoreA:null, scoreB:null,
+           gagnant:null, termine:false };
+}
+
+/** Ensemble des adversaires déjà rencontrés par chaque équipe
+ *  (toutes parties confondues), pour empêcher les revanches. */
+function adversairesAnterieurs(t){
+  const m={};
+  for(const e of t.equipes) m[e.id]=new Set();
+  for(const p of t.parties){
+    for(const r of p.rencontres){
+      if(m[r.equipeA]) m[r.equipeA].add(r.equipeB);
+      if(m[r.equipeB]) m[r.equipeB].add(r.equipeA);
+    }
+  }
+  return m;
+}
+
+/** Cherche un appariement complet SANS revanche par retour-arrière.
+ *  `ordre` est trié par classement : on tente d'abord d'opposer chaque
+ *  équipe à la plus proche au classement encore disponible.
+ *  Retourne un tableau de paires [[idA,idB],…] ou null si impossible. */
+function apparierSansRevanche(ordre,deja){
+  if(ordre.length===0) return [];
+  const [tete,...reste]=ordre;
+  for(let i=0;i<reste.length;i++){
+    const adv=reste[i];
+    if(deja[tete] && deja[tete].has(adv)) continue;      // revanche interdite
+    const suite=reste.slice(0,i).concat(reste.slice(i+1));
+    const sousPaires=apparierSansRevanche(suite,deja);
+    if(sousPaires!==null) return [[tete,adv],...sousPaires];
+  }
+  return null; // aucune combinaison valide depuis cette tête
+}
+
+/** Génère les appariements d'une partie.
+ *  - Partie 1 : ordre de saisie des équipes (1-2, 3-4, …)
+ *  - Parties suivantes : par classement, MAIS sans rejouer une affiche
+ *    déjà disputée (recherche par retour-arrière). Si aucune combinaison
+ *    sans revanche n'existe (cas mathématiquement saturé), on bascule en
+ *    appariement par classement et on signale la revanche. */
+function genererAppariements(t,numero){
+  let ordre;
+  if(numero===1){
+    ordre=t.equipes.map(e=>e.id);
+  }else{
+    ordre=classementGeneral(t).map(s=>s.id);
+  }
+
+  // Effectif impair → une équipe est exemptée cette partie (rotation équitable).
+  // Règle : on exempte l'équipe qui l'a été le moins souvent jusqu'ici ;
+  // à égalité, la moins bien placée dans l'ordre courant.
+  let exempt=null;
+  if(ordre.length%2===1){
+    const cnt={}; ordre.forEach(id=>cnt[id]=0);
+    for(const p of t.parties){
+      if(p.exempt!=null && cnt[p.exempt]!=null) cnt[p.exempt]++;
+    }
+    let min=Infinity;
+    ordre.forEach(id=>{ if(cnt[id]<=min){ min=cnt[id]; exempt=id; } });
+  }
+
+  const aPlacer = exempt!=null ? ordre.filter(id=>id!==exempt) : ordre;
+
+  let paires, revanche=false;
+  if(numero===1){
+    // Partie 1 : pas d'historique, simple appariement séquentiel
+    paires=[];
+    for(let i=0;i<aPlacer.length;i+=2) paires.push([aPlacer[i],aPlacer[i+1]]);
+  }else{
+    const deja=adversairesAnterieurs(t);
+    paires=apparierSansRevanche(aPlacer,deja);
+    if(paires===null){
+      // Saturation (ex. trop peu d'équipes pour 3 parties distinctes) :
+      // on accepte une revanche pour permettre au tournoi de continuer.
+      revanche=true;
+      paires=[];
+      for(let i=0;i<aPlacer.length;i+=2) paires.push([aPlacer[i],aPlacer[i+1]]);
+    }
+  }
+
+  const rencontres=paires.map(([a,b])=>nouvelleRencontre(a,b));
+  // L'équipe exemptée n'a aucune rencontre : elle ne marque rien et
+  // ne gagne pas la partie (le classement n'en tient donc pas compte).
+  return {numero, exempt, revanche, rencontres};
+}
+
+/** Toutes les rencontres de la partie courante sont-elles validées ? */
+function partieTerminee(p){
+  return p.rencontres.every(r=>r.termine);
+}
+
+/** Index (1-based) de la partie en cours d'affichage. */
+function numeroPartieCourante(t){
+  for(const p of t.parties){ if(!partieTerminee(p)) return p.numero; }
+  return t.parties.length; // toutes terminées
+}
+
+/** Les 3 parties de poules sont-elles toutes terminées ? */
+function poulesFinies(t){
+  return t.parties.length>=NB_PARTIES && t.parties.every(partieTerminee);
+}
+
+/** Construit le classement final (podium / top 5). */
+function calculerClassementFinal(t){
+  const general=classementGeneral(t);
+  const pf=t.phasesFinales;
+  // Si les phases finales ont été jouées jusqu'à la finale :
+  if(pf && pf.finale && pf.finale.termine && pf.petiteFinale && pf.petiteFinale.termine){
+    const f=pf.finale, pt=pf.petiteFinale;
+    const gF=gagnantRencontre(f), pF=(gF===f.equipeA?f.equipeB:f.equipeA);
+    const gP=gagnantRencontre(pt), pP=(gP===pt.equipeA?pt.equipeB:pt.equipeA);
+    const top4=[gF,pF,gP,pP];
+    const reste=general.filter(s=>!top4.includes(s.id)).map(s=>s.id);
+    const ordre=[...top4,...reste];
+    return ordre.map((id,i)=>({rang:i+1, ...general.find(s=>s.id===id)}));
+  }
+  // Sinon : classement de poules
+  return general.map((s,i)=>({rang:i+1,...s}));
+}
+
+/** Crée les demi-finales à partir du classement (1v4, 2v3). */
+function creerDemiFinales(t){
+  const g=classementGeneral(t).map(s=>s.id);
+  return {
+    demies:[ nouvelleRencontre(g[0],g[3]), nouvelleRencontre(g[1],g[2]) ],
+    finale:null, petiteFinale:null
+  };
+}
+
+/* ===================================================================
+   ROUTEUR & RENDU
+   =================================================================== */
+function aller(vue){ etat.vue=vue; rendre(); }
+
+function rendre(){
+  const r=document.getElementById("racine");
+  let html="";
+  switch(etat.vue){
+    case "menu":            html=vueMenu(); break;
+    case "config":          html=vueConfig(); break;
+    case "partie":          html=vuePartie(); break;
+    case "classement":      html=vueClassement(); break;
+    case "phasesFinales":   html=vuePhasesFinales(); break;
+    case "classementFinal": html=vueClassementFinal(); break;
+    case "historique":      html=vueHistorique(); break;
+    case "detailHisto":     html=vueDetailHisto(); break;
+    default:                html=vueMenu();
+  }
+  r.innerHTML=html;
+  // L'écran de configuration doit afficher les champs d'équipes dès l'ouverture
+  if(etat.vue==="config") majChampsEquipes();
+  // Après une validation / un nouveau round, on place le focus sur le
+  // prochain champ à remplir pour un enchaînement clavier fluide.
+  if((etat.vue==="partie"||etat.vue==="phasesFinales") && etat._focusSaisie){
+    focusProchainChamp();
+  }
+  etat._focusSaisie=false;
+}
+
+/** Place le focus sur le premier champ de score encore vide ;
+ *  si tout est saisi, sur le premier bouton Valider actif
+ *  (ainsi la barre d'espace valide directement). */
+function focusProchainChamp(){
+  const root=document.getElementById("racine");
+  if(!root) return;
+  const champs=[...root.querySelectorAll("input.score-input")];
+  const vide=champs.find(i=>!i.disabled && i.value.trim()==="");
+  if(vide){ vide.focus(); vide.select&&vide.select(); return; }
+  const btn=root.querySelector(".bloc-actions button:not([disabled])");
+  if(btn) btn.focus();
+}
+
+/* ---- En-tête commun avec retour menu + bascule thème -------------- */
+function barre(titre, retourVue){
+  return `<header class="barre">
+    ${retourVue?`<button class="icone-btn" onclick="aller('${retourVue}')">←</button>`:""}
+    <h1>${echap(titre)}</h1>
+    <button class="icone-btn" onclick="basculerTheme()" title="Mode sombre">🌓</button>
+  </header>`;
+}
+
+/* ---- Vue : MENU PRINCIPAL ---------------------------------------- */
+function vueMenu(){
+  const enCours=lireJSON(CLE_EN_COURS);
+  const histo=lireHistorique();
+  let banniere="";
+  if(enCours && enCours.statut==="en_cours"){
+    const np=numeroPartieCourante(enCours);
+    banniere=`<div class="banniere">
+      <strong>Un tournoi est en cours.</strong><br>
+      « ${echap(enCours.nom)} » — partie ${np}/${NB_PARTIES}
+      <div class="bloc-actions">
+        <button onclick="reprendreEnCours()">Reprendre</button>
+        <button class="secondaire" onclick="demanderNouveau()">Nouveau tournoi</button>
+      </div>
+    </div>`;
+  }
+  return barre("Concours de Coinche")+`<div class="app">
+    ${banniere}
+    <div class="menu-grille">
+      ${(!enCours||enCours.statut!=="en_cours")
+        ? `<button onclick="aller('config')">➕ Nouveau tournoi</button>` : ""}
+      <button class="secondaire" onclick="aller('historique')">
+        📚 Historique <span class="badge">${histo.length} archivé(s)</span>
+      </button>
+      <label class="secondaire" style="display:block">
+        <button class="secondaire" style="width:100%"
+          onclick="document.getElementById('imp').click()">📥 Importer un tournoi (JSON)</button>
+      </label>
+      <input type="file" id="imp" accept="application/json"
+        style="display:none" onchange="importerFichier(this)">
+    </div>
+    <p class="muet" style="margin-top:1.5rem">
+      Règlement : 3 parties · 12 mènes · arrêt à ${SEUIL_ARRET} pts ·
+      Capote ${BONUS_CAPOTE} · Générale ${BONUS_GENERALE}.
+    </p>
+  </div>`;
+}
+
+/* ---- Vue : CONFIGURATION ----------------------------------------- */
+function vueConfig(){
+  return barre("Nouveau tournoi","menu")+`<div class="app">
+    <div class="carte">
+      <h2>1. Informations</h2>
+      <label for="cfgNom">Nom du tournoi</label>
+      <input id="cfgNom" placeholder="Concours du ${dateLisible(maintenantISO())}"
+        value="Concours du ${dateLisible(maintenantISO())}">
+      <div style="height:.6rem"></div>
+      <label for="cfgNb">Nombre d'équipes (minimum 4 ; impair autorisé)</label>
+      <div class="ligne">
+        <input id="cfgNb" type="number" min="4" step="1" value="4"
+          oninput="majChampsEquipes()">
+      </div>
+      <p class="muet" id="noteImpair"></p>
+    </div>
+    <div class="carte">
+      <h2>2. Noms des équipes</h2>
+      <div id="champsEquipes" class="col"></div>
+    </div>
+    <div class="bloc-actions">
+      <button onclick="creerTournoi()">Créer & générer la partie 1</button>
+      <button class="secondaire" onclick="aller('menu')">Annuler</button>
+    </div>
+  </div>`;
+}
+
+/** (Re)génère les champs « nom d'équipe » selon le nombre saisi. */
+function majChampsEquipes(){
+  const n=Math.max(4,parseInt(document.getElementById("cfgNb").value||"4",10));
+  const z=document.getElementById("champsEquipes");
+  const valeurs=[...z.querySelectorAll("input")].map(i=>i.value);
+  let h="";
+  for(let i=0;i<n;i++){
+    h+=`<input data-eq="${i}" placeholder="Équipe ${i+1}"
+        value="${echap(valeurs[i]||"")}">`;
+  }
+  z.innerHTML=h;
+  // Note d'information pour un effectif impair
+  const note=document.getElementById("noteImpair");
+  if(note){
+    note.textContent = (n%2===1)
+      ? "Effectif impair : une équipe différente sera exemptée à chaque partie "
+        + "(rotation). L'équipe exemptée ne marque aucun point et ne gagne pas la partie."
+      : "";
+  }
+}
+
+/** Crée le tournoi à partir du formulaire de configuration. */
+function creerTournoi(){
+  const nom=(document.getElementById("cfgNom").value||"Tournoi").trim();
+  const nb=parseInt(document.getElementById("cfgNb").value||"4",10);
+  if(nb<4){
+    alert("Le nombre d'équipes doit être au moins égal à 4.");
+    return;
+  }
+  const champs=[...document.querySelectorAll("#champsEquipes input")];
+  const equipes=champs.map((c,i)=>({id:i+1, nom:(c.value||("Équipe "+(i+1))).trim()}));
+  // Archive d'un éventuel tournoi en cours avant d'écraser
+  const ancien=lireJSON(CLE_EN_COURS);
+  if(ancien && ancien.statut==="en_cours") archiverDansHistorique(ancien);
+
+  const t={
+    id:uuid(), nom, dateCreation:maintenantISO(), dateFin:null,
+    statut:"en_cours", equipes,
+    parties:[], phasesFinales:null, classementFinal:null
+  };
+  t.parties.push(genererAppariements(t,1)); // appariements partie 1
+  etat.tournoi=t;
+  sauvegarder();
+  etat._focusSaisie=true;
+  aller("partie");
+}
+
+/* ---- Vue : DÉROULEMENT D'UNE PARTIE ------------------------------ */
+function vuePartie(){
+  const t=etat.tournoi;
+  if(!t) return vueMenu();
+  const np=numeroPartieCourante(t);
+  const partie=t.parties.find(p=>p.numero===np)||t.parties[t.parties.length-1];
+
+  const tables=tablePartie(partie);
+
+  const toutesFinies=partieTerminee(partie);
+  const derniere=partie.numero>=NB_PARTIES;
+
+  let actions=`<div class="bloc-actions">
+    <button class="secondaire" onclick="aller('classement')">📊 Classement général</button>`;
+  if(toutesFinies && !derniere){
+    actions+=`<button onclick="passerPartieSuivante()">
+      ✅ Partie ${partie.numero} validée — Lancer la partie ${partie.numero+1}</button>`;
+  }else if(toutesFinies && derniere){
+    actions+=`<button onclick="aller('phasesFinales')">
+      🏁 Poules terminées — Phases finales / Classement</button>`;
+  }
+  actions+=`<button class="secondaire" onclick="exporterTournoi(etat.tournoi)">💾 Exporter</button>
+    <button class="danger" onclick="confirmerReinit()">♻️ Réinitialiser</button>
+    <button class="secondaire" onclick="aller('menu')">Menu</button></div>`;
+
+  const noteExempt = (partie.exempt!=null)
+    ? `<div class="banniere"><strong>Équipe exemptée cette partie :</strong>
+        ${echap(nomEquipe(t,partie.exempt))} — elle ne joue pas, ne marque
+        aucun point et ne gagne pas la partie (rotation).</div>`
+    : "";
+
+  const noteRevanche = partie.revanche
+    ? `<div class="avert">Aucun appariement sans revanche n'était possible
+        (trop peu d'équipes pour ${NB_PARTIES} parties toutes différentes) :
+        au moins une affiche déjà jouée est rejouée cette partie.</div>`
+    : "";
+
+  return barre(t.nom+" — Partie "+partie.numero+"/"+NB_PARTIES,"menu")+`<div class="app">
+    <div class="banniere">Partie ${partie.numero} sur ${NB_PARTIES} —
+      saisissez le résultat final de chaque table puis validez
+      (la partie réelle s'arrête à ${SEUIL_ARRET} pts ou ${NB_MENES} mènes).</div>
+    ${noteExempt}
+    ${noteRevanche}
+    <div class="deux-colonnes">
+      <div class="col-matchs">
+        <h2>Parties en cours</h2>
+        ${tables}
+      </div>
+      <aside class="col-classement" id="zoneClassement">
+        ${htmlClassement(t)}
+      </aside>
+    </div>
+    ${actions}
+  </div>`;
+}
+
+/** Bloc « classement actuel » réutilisable (vue partie + vue dédiée). */
+function htmlClassement(t){
+  const cl=classementGeneral(t);
+  const lignes=cl.map((s,i)=>`<tr>
+    <td>${i+1}</td><td class="eq">${echap(s.nom)}</td>
+    <td>${s.gagnees}</td><td>${s.points}</td>
+    <td>${s.diff>0?'+':''}${s.diff}</td></tr>`).join("");
+  return `<div class="carte">
+    <h2>Classement actuel</h2>
+    <table>
+      <thead><tr><th>#</th><th>Équipe</th><th>G</th><th>Pts</th><th>Diff</th></tr></thead>
+      <tbody>${lignes}</tbody>
+    </table>
+    <p class="muet">Départage (aucune égalité possible) : parties gagnées ›
+      points cumulés › différentiel › confrontation directe › tirage au sort figé.</p>
+  </div>`;
+}
+
+/** Tableau récapitulatif de TOUTES les rencontres d'une partie de poule,
+ *  avec saisie en ligne et UN SEUL bouton « Valider la partie ». */
+function tablePartie(p){
+  const t=etat.tournoi;
+  const code=String(p.numero);
+  const termine=partieTerminee(p);
+  const tous=p.rencontres.length>0 && p.rencontres.every(rencontreValidable);
+
+  const rows=p.rencontres.map((r,idx)=>{
+    const nomA=nomEquipe(t,r.equipeA), nomB=nomEquipe(t,r.equipeB);
+    if(r.termine){
+      const g=gagnantRencontre(r);
+      const gA=(g===r.equipeA), gB=(g===r.equipeB);
+      const {a,b}=cumulRencontre(r);
+      return `<tr>
+        <td>${idx+1}</td>
+        <td class="eq ${gA?'vainqueur':''}">${gA?'🏆 ':''}${echap(nomA)}</td>
+        <td class="num ${gA?'vainqueur':''}">${a}</td>
+        <td class="num ${gB?'vainqueur':''}">${b}</td>
+        <td class="eq ${gB?'vainqueur':''}">${gB?'🏆 ':''}${echap(nomB)}</td>
+      </tr>`;
+    }
+    return `<tr>
+      <td>${idx+1}</td>
+      <td class="eq">${echap(nomA)}</td>
+      <td class="num"><input id="in-${code}-${idx}-A" class="score-input"
+        type="number" inputmode="numeric" min="0" value="${r.scoreA??""}"
+        placeholder="0" onkeydown="if(event.key==='Enter'){this.blur();}"
+        onchange="saisirScore('${code}',${idx},'A',this.value)"></td>
+      <td class="num"><input id="in-${code}-${idx}-B" class="score-input"
+        type="number" inputmode="numeric" min="0" value="${r.scoreB??""}"
+        placeholder="0" onkeydown="if(event.key==='Enter'){this.blur();}"
+        onchange="saisirScore('${code}',${idx},'B',this.value)"></td>
+      <td class="eq">${echap(nomB)}</td>
+    </tr>`;
+  }).join("");
+
+  const pied = termine
+    ? `<div class="bloc-actions">
+        <button class="secondaire" onclick="rouvrirPartie('${code}')">
+          ✏️ Modifier la partie</button></div>`
+    : `<div class="bloc-actions">
+        <button id="btnPartie" ${tous?"":"disabled"} onclick="validerPartie('${code}')">
+          ✅ Valider la partie — désigner les vainqueurs</button></div>
+       <p class="muet" id="hintPartie" ${tous?"hidden":""}>Saisissez tous les
+         scores pour pouvoir valider la partie.</p>`;
+
+  return `<div class="carte">
+    <div class="table-scroll">
+      <table class="matchs">
+        <thead><tr>
+          <th>#</th><th>Équipe</th><th>Score</th><th>Score</th><th>Équipe</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    ${pied}
+  </div>`;
+}
+
+/** Valide TOUTES les rencontres de la partie d'un coup. */
+function validerPartie(code){
+  const t=etat.tournoi;
+  const p=t.parties.find(x=>String(x.numero)===String(code));
+  if(!p) return;
+  if(!p.rencontres.every(rencontreValidable)){
+    alert("Tous les scores ne sont pas saisis."); return;
+  }
+  p.rencontres.forEach(r=>{ r.gagnant=gagnantRencontre(r); r.termine=true; });
+  sauvegarder();
+  etat._focusSaisie=true;
+  rendre();
+}
+
+/** Rouvre toute la partie pour corriger des scores. */
+function rouvrirPartie(code){
+  const t=etat.tournoi;
+  const p=t.parties.find(x=>String(x.numero)===String(code));
+  if(!p) return;
+  p.rencontres.forEach(r=>{ r.termine=false; r.gagnant=null; });
+  sauvegarder();
+  etat._focusSaisie=true;
+  rendre();
+}
+
+/** Carte d'une rencontre : duel Équipe A / Équipe B, saisie du score final,
+ *  bouton de validation, vainqueur mis en avant. Utilisée pour les phases
+ *  finales et la consultation de l'historique.
+ *  code : numéro de partie ("1"…) ou "D"/"F"/"P" pour les phases finales. */
+function carteRencontre(r,idx,code,lectureSeule){
+  const t=etat.tournoi || etat._lecture;
+  const {a,b}=cumulRencontre(r);
+  const nomA=nomEquipe(t,r.equipeA), nomB=nomEquipe(t,r.equipeB);
+  const g=r.termine?gagnantRencontre(r):null;
+  const gA=(g===r.equipeA), gB=(g===r.equipeB);
+
+  // Affichage lecture seule (historique / consultation)
+  if(lectureSeule){
+    return `<div class="carte match">
+      <div class="ligne entre"><h3>Table ${idx+1}</h3>
+        ${r.termine
+          ?`<span class="badge ok">${echap(g?nomEquipe(t,g):'Égalité')}</span>`
+          :`<span class="badge">en cours</span>`}</div>
+      <div class="duel">
+        <div class="cote ${gA?'vainqueur':''}">
+          <span class="nom">${echap(nomA)}</span><span class="pts">${r.scoreA??a}</span></div>
+        <span class="vs">—</span>
+        <div class="cote ${gB?'vainqueur':''}">
+          <span class="nom">${echap(nomB)}</span><span class="pts">${r.scoreB??b}</span></div>
+      </div>
+    </div>`;
+  }
+
+  // Rencontre déjà validée : vainqueur mis en avant + bouton Modifier
+  if(r.termine){
+    return `<div class="carte match termine">
+      <div class="ligne entre"><h3>Table ${idx+1}</h3>
+        <button class="lien" onclick="rouvrirRencontre('${code}',${idx})">✏️ Modifier</button></div>
+      <div class="duel">
+        <div class="cote ${gA?'vainqueur':''}">
+          <span class="nom">${gA?'🏆 ':''}${echap(nomA)}</span><span class="pts">${a}</span></div>
+        <span class="vs">—</span>
+        <div class="cote ${gB?'vainqueur':''}">
+          <span class="nom">${gB?'🏆 ':''}${echap(nomB)}</span><span class="pts">${b}</span></div>
+      </div>
+      ${g==null?`<p class="muet">Scores égaux : aucun vainqueur sur cette table.</p>`:""}
+    </div>`;
+  }
+
+  // Saisie en cours
+  const ok=rencontreValidable(r);
+  return `<div class="carte match">
+    <div class="ligne entre"><h3>Table ${idx+1}</h3></div>
+    <div class="duel saisie">
+      <div class="cote">
+        <label>${echap(nomA)}</label>
+        <input id="in-${code}-${idx}-A" class="score-input" type="number"
+          inputmode="numeric" min="0" value="${r.scoreA??""}" placeholder="0"
+          onkeydown="if(event.key==='Enter'){this.blur();}"
+          onchange="saisirScore('${code}',${idx},'A',this.value)">
+      </div>
+      <span class="vs">contre</span>
+      <div class="cote">
+        <label>${echap(nomB)}</label>
+        <input id="in-${code}-${idx}-B" class="score-input" type="number"
+          inputmode="numeric" min="0" value="${r.scoreB??""}" placeholder="0"
+          onkeydown="if(event.key==='Enter'){this.blur();}"
+          onchange="saisirScore('${code}',${idx},'B',this.value)">
+      </div>
+    </div>
+    <div class="bloc-actions">
+      <button id="btn-${code}-${idx}" ${ok?"":"disabled"}
+        onclick="validerRencontre('${code}',${idx})">
+        ✅ Valider — désigner le vainqueur</button>
+    </div>
+    <p class="muet" id="hint-${code}-${idx}" ${ok?"hidden":""}>Saisissez les deux
+      scores pour pouvoir valider.</p>
+  </div>`;
+}
+
+/** Résout une rencontre à partir d'un code de partie.
+ *  code numérique → partie de poule ; "D"/"F"/"P" → phases finales. */
+function resoudreRencontre(code,idxR){
+  const t=etat.tournoi;
+  if(code==="D"||code==="F"||code==="P") return refRencontreFinale(code,idxR);
+  const p=t.parties.find(x=>x.numero===parseInt(code,10));
+  return p ? p.rencontres[idxR] : null;
+}
+
+/** Enregistre le score final saisi pour un côté + garde-fous d'aberration.
+ *  Mise à jour CIBLÉE du DOM (pas de re-render complet) afin de préserver
+ *  le focus et un ordre de tabulation naturel pendant la saisie. */
+function saisirScore(code,idxR,cote,valeur){
+  const r=resoudreRencontre(code,idxR);
+  if(!r) return;
+  const champ=document.getElementById("in-"+code+"-"+idxR+"-"+cote);
+  const ancien=(cote==="A"?r.scoreA:r.scoreB);
+  let v = valeur===""?null:parseInt(valeur,10);
+
+  if(v!=null && (isNaN(v) || v<0)){
+    alert("Score invalide : un score ne peut pas être négatif.");
+    if(champ) champ.value = ancien??"";          // on restaure sans re-render
+    return;
+  }
+  // Score aberrant : au-delà d'un total très improbable, on demande confirmation
+  if(v!=null && v>SCORE_MAX_PLAUSIBLE){
+    if(!confirm("Score inhabituellement élevé ("+v+"). Confirmer cette saisie ?")){
+      if(champ) champ.value = ancien??"";
+      return;
+    }
+  }
+
+  if(cote==="A") r.scoreA=v; else r.scoreB=v;
+  sauvegarder();
+
+  // Mise à jour minimale (sans re-render) : boutons, indications, classement
+  const ok=rencontreValidable(r);
+  // Bouton par carte (phases finales)
+  const btn=document.getElementById("btn-"+code+"-"+idxR);
+  if(btn) btn.disabled=!ok;
+  const hint=document.getElementById("hint-"+code+"-"+idxR);
+  if(hint) hint.hidden=ok;
+  // Bouton unique de partie (vue poules) : actif si TOUTES les tables sont saisies
+  const bp=document.getElementById("btnPartie");
+  if(bp && etat.tournoi){
+    const p=etat.tournoi.parties.find(x=>String(x.numero)===String(code));
+    if(p){
+      const tous=p.rencontres.every(rencontreValidable);
+      bp.disabled=!tous;
+      const hp=document.getElementById("hintPartie");
+      if(hp) hp.hidden=tous;
+    }
+  }
+  const zc=document.getElementById("zoneClassement");
+  if(zc && etat.tournoi) zc.innerHTML=htmlClassement(etat.tournoi);
+}
+
+/** Valide une rencontre (fige le gagnant). */
+function validerRencontre(numPartie,idxR){
+  const r=resoudreRencontre(numPartie,idxR);
+  if(!r) return;
+  if(!rencontreValidable(r)){ alert("Rencontre non terminée."); return; }
+  r.gagnant=gagnantRencontre(r);
+  r.termine=true;
+  sauvegarder();
+  etat._focusSaisie=true;   // enchaîner sur la prochaine table à saisir
+  rendre();
+}
+
+/** Rouvre une rencontre validée pour corriger une mène. */
+function rouvrirRencontre(numPartie,idxR){
+  const r=resoudreRencontre(numPartie,idxR);
+  if(!r) return;
+  r.termine=false; r.gagnant=null;
+  sauvegarder();
+  rendre();
+}
+
+/** Passe à la partie suivante (réappariement automatique). */
+function passerPartieSuivante(){
+  const t=etat.tournoi;
+  const np=numeroPartieCourante(t);
+  if(np>=NB_PARTIES) return;
+  etat._focusSaisie=true;
+  if(t.parties.some(p=>p.numero===np+1)) { aller("partie"); return; }
+  t.parties.push(genererAppariements(t,np+1));
+  sauvegarder();
+  aller("partie");
+}
+
+/* ---- Vue : CLASSEMENT GÉNÉRAL ------------------------------------ */
+function vueClassement(){
+  const t=etat.tournoi;
+  if(!t) return vueMenu();
+  return barre(t.nom+" — Classement","partie")+`<div class="app">
+    ${htmlClassement(t)}
+    <div class="bloc-actions">
+      <button class="secondaire" onclick="aller('partie')">← Retour à la partie</button>
+      ${poulesFinies(t)?`<button onclick="aller('phasesFinales')">Phases finales →</button>`:""}
+    </div>
+  </div>`;
+}
+
+/* ---- Vue : PHASES FINALES ---------------------------------------- */
+function vuePhasesFinales(){
+  const t=etat.tournoi;
+  if(!t) return vueMenu();
+  if(!poulesFinies(t)){
+    return barre("Phases finales","partie")+`<div class="app">
+      <div class="avert">Les 3 parties de poules doivent être terminées
+        avant d'accéder aux phases finales.</div>
+      <button class="secondaire" onclick="aller('partie')">← Retour</button></div>`;
+  }
+  const pf=t.phasesFinales;
+  let corps="";
+
+  if(!pf){
+    corps=`<div class="carte">
+      <h2>Phases finales (optionnelles)</h2>
+      <p>Si le temps le permet : demi-finales (1 vs 4, 2 vs 3),
+         puis finale et petite finale.</p>
+      <div class="bloc-actions">
+        <button onclick="lancerPhasesFinales()">Lancer les demi-finales</button>
+        <button class="secondaire" onclick="terminerSansFinales()">
+          Terminer sans phases finales</button>
+      </div>
+    </div>`;
+  }else{
+    // Demi-finales
+    corps+=`<div class="carte"><h2>Demi-finales</h2></div>`;
+    pf.demies.forEach((r,i)=> corps+=carteRencontre(r,i,"D",false));
+    // Génération finale + petite finale si demies terminées
+    const demiesOK=pf.demies.every(r=>r.termine);
+    if(demiesOK && !pf.finale){
+      const g0=gagnantRencontre(pf.demies[0]), g1=gagnantRencontre(pf.demies[1]);
+      const p0=(g0===pf.demies[0].equipeA?pf.demies[0].equipeB:pf.demies[0].equipeA);
+      const p1=(g1===pf.demies[1].equipeA?pf.demies[1].equipeB:pf.demies[1].equipeA);
+      pf.finale=nouvelleRencontre(g0,g1);
+      pf.petiteFinale=nouvelleRencontre(p0,p1);
+      sauvegarder();
+    }
+    if(pf.finale){
+      corps+=`<div class="carte"><h2>🥇 Finale</h2></div>`;
+      corps+=carteRencontre(pf.finale,0,"F",false);
+      corps+=`<div class="carte"><h2>🥉 Petite finale</h2></div>`;
+      corps+=carteRencontre(pf.petiteFinale,0,"P",false);
+      const tout = pf.finale.termine && pf.petiteFinale.termine;
+      if(tout){
+        corps+=`<div class="bloc-actions">
+          <button onclick="terminerTournoi()">🏆 Voir le classement final</button></div>`;
+      }
+    }
+  }
+  return barre(t.nom+" — Finales","classement")+`<div class="app">
+    ${corps}
+    <div class="bloc-actions">
+      <button class="secondaire" onclick="aller('classement')">← Classement</button>
+    </div>
+  </div>`;
+}
+
+/* Résolution des rencontres de phases finales pour saisirScore /
+   validerRencontre / rouvrirRencontre (clés "D"/"F"/"P"). */
+function refRencontreFinale(code,idx){
+  const pf=etat.tournoi.phasesFinales;
+  if(code==="D") return pf.demies[idx];
+  if(code==="F") return pf.finale;
+  if(code==="P") return pf.petiteFinale;
+  return null;
+}
+
+/** Lance les demi-finales. */
+function lancerPhasesFinales(){
+  etat.tournoi.phasesFinales=creerDemiFinales(etat.tournoi);
+  sauvegarder();
+  etat._focusSaisie=true;
+  rendre();
+}
+
+/** Termine le tournoi sans phases finales (classement = poules). */
+function terminerSansFinales(){
+  ouvrirModale(`<h2>Terminer le tournoi</h2>
+    <p>Aucune phase finale ne sera jouée. Le classement final reprendra
+       le classement des poules. Confirmer ?</p>
+    <div class="bloc-actions">
+      <button onclick="fermerModale();terminerTournoi()">Confirmer</button>
+      <button class="secondaire" onclick="fermerModale()">Annuler</button>
+    </div>`);
+}
+
+/** Clôture le tournoi : calcule le classement final + archive. */
+function terminerTournoi(){
+  const t=etat.tournoi;
+  t.classementFinal=calculerClassementFinal(t);
+  t.statut="termine";
+  t.dateFin=maintenantISO();
+  archiverDansHistorique(t);
+  sauvegarder();
+  // Le tournoi n'est plus "en cours"
+  try{ localStorage.removeItem(CLE_EN_COURS); }catch(_){}
+  aller("classementFinal");
+}
+
+/* ---- Vue : CLASSEMENT FINAL -------------------------------------- */
+function vueClassementFinal(){
+  const t=etat.tournoi;
+  if(!t||!t.classementFinal) return vueMenu();
+  const cl=t.classementFinal;
+  const [p1,p2,p3]=cl;
+  const top5=cl.slice(0,5);
+  let lignes=top5.map(s=>`<tr>
+    <td>${s.rang}</td><td class="eq">${echap(s.nom)}</td>
+    <td>${s.gagnees}</td><td>${s.points}</td>
+    <td>${s.rang<=5?"🎁":""}</td></tr>`).join("");
+
+  return barre(t.nom+" — Classement final","menu")+`<div class="app">
+    <div class="carte">
+      <h2>🏆 Podium</h2>
+      <div class="podium">
+        <div class="marche p2"><div class="nom">${echap(p2?p2.nom:"")}</div><div>2ᵉ</div></div>
+        <div class="marche p1"><div class="nom">${echap(p1?p1.nom:"")}</div><div>1ᵉ 🏆</div></div>
+        <div class="marche p3"><div class="nom">${echap(p3?p3.nom:"")}</div><div>3ᵉ</div></div>
+      </div>
+      <h3>Top 5 récompensé</h3>
+      <table>
+        <thead><tr><th>#</th><th>Équipe</th><th>Gagnées</th><th>Points</th><th></th></tr></thead>
+        <tbody>${lignes}</tbody>
+      </table>
+    </div>
+    <div class="bloc-actions">
+      <button onclick="exporterCSV(etat.tournoi)">📄 Export CSV</button>
+      <button class="secondaire" onclick="window.print()">🖨️ Imprimer</button>
+      <button class="secondaire" onclick="exporterTournoi(etat.tournoi)">💾 Export JSON</button>
+      <button class="secondaire" onclick="etat.tournoi=null;aller('menu')">Menu principal</button>
+    </div>
+  </div>`;
+}
+
+/** Export CSV du classement final + résultats par table. */
+function exporterCSV(t){
+  const sep=";";
+  let csv="Classement final - "+t.nom+"\n";
+  csv+=["Rang","Equipe","Parties gagnees","Points cumules","Differentiel"].join(sep)+"\n";
+  (t.classementFinal||classementGeneral(t).map((s,i)=>({rang:i+1,...s})))
+    .forEach(s=>{ csv+=[s.rang,s.nom,s.gagnees,s.points,
+                        (s.diff!=null?s.diff:"")].join(sep)+"\n"; });
+  csv+="\nResultats par table\n";
+  csv+=["Partie","Table","Equipe A","Score A","Score B","Equipe B","Vainqueur"]
+       .join(sep)+"\n";
+  t.parties.forEach(p=>{
+    if(p.exempt!=null)
+      csv+=["Partie "+p.numero,"","(exemptee)","","","",
+            nomEquipe(t,p.exempt)].join(sep)+"\n";
+    p.rencontres.forEach((r,i)=>{
+      const {a,b}=cumulRencontre(r);
+      const g=gagnantRencontre(r);
+      csv+=[p.numero,i+1,nomEquipe(t,r.equipeA),a,b,nomEquipe(t,r.equipeB),
+            (g!=null?nomEquipe(t,g):"egalite")].join(sep)+"\n";
+    });
+  });
+  const blob=new Blob(["﻿"+csv],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="coinche_"+(t.nom||"tournoi").replace(/[^\w-]+/g,"_")+".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ---- Vue : HISTORIQUE -------------------------------------------- */
+function vueHistorique(){
+  const histo=lireHistorique();
+  let liste;
+  if(histo.length===0){
+    liste=`<p class="muet">Aucun tournoi archivé pour l'instant.</p>`;
+  }else{
+    liste=histo.slice().reverse().map(t=>{
+      const cl=t.classementFinal||classementGeneral(t).map((s,i)=>({rang:i+1,...s}));
+      const vainqueur=cl[0]?cl[0].nom:"—";
+      return `<div class="carte cliquable" onclick="ouvrirDetail('${t.id}')">
+        <div class="ligne entre">
+          <strong>${echap(t.nom)}</strong>
+          <span class="badge ${t.statut==='termine'?'ok':''}">
+            ${t.statut==='termine'?'Terminé':'En cours'}</span>
+        </div>
+        <p class="muet">${dateLisible(t.dateCreation)} ·
+          ${t.equipes.length} équipes · 🏆 ${echap(vainqueur)}</p>
+      </div>`;
+    }).join("");
+  }
+  return barre("Historique des tournois","menu")+`<div class="app">
+    <p class="muet">${histo.length} tournoi(s) archivé(s).</p>
+    ${liste}
+  </div>`;
+}
+
+function ouvrirDetail(id){ etat.detailId=id; aller("detailHisto"); }
+
+/* ---- Vue : DÉTAIL D'UN TOURNOI ARCHIVÉ (lecture seule) ----------- */
+function vueDetailHisto(){
+  const t=lireHistorique().find(x=>x.id===etat.detailId);
+  if(!t) return vueHistorique();
+  etat._lecture=t; // contexte de lecture pour carteRencontre
+  const cl=t.classementFinal||classementGeneral(t).map((s,i)=>({rang:i+1,...s}));
+  let clHTML=cl.map(s=>`<tr><td>${s.rang}</td><td class="eq">${echap(s.nom)}</td>
+    <td>${s.gagnees}</td><td>${s.points}</td>
+    <td>${s.diff!=null?((s.diff>0?'+':'')+s.diff):'—'}</td></tr>`).join("");
+  let parties="";
+  t.parties.forEach(p=>{
+    parties+=`<div class="carte"><h3>Partie ${p.numero}</h3>`
+      +(p.exempt!=null?`<p class="muet">Équipe exemptée : ${echap(nomEquipe(t,p.exempt))}</p>`:"")
+      +`</div>`;
+    p.rencontres.forEach((r,i)=> parties+=carteRencontre(r,i,String(p.numero),true));
+  });
+  let finales="";
+  if(t.phasesFinales){
+    const pf=t.phasesFinales;
+    finales+=`<div class="carte"><h3>Demi-finales</h3></div>`;
+    pf.demies.forEach((r,i)=>finales+=carteRencontre(r,i,"D",true));
+    if(pf.finale){
+      finales+=`<div class="carte"><h3>Finale</h3></div>`+carteRencontre(pf.finale,0,"F",true);
+      finales+=`<div class="carte"><h3>Petite finale</h3></div>`+carteRencontre(pf.petiteFinale,0,"P",true);
+    }
+  }
+  return barre(t.nom+" (archive)","historique")+`<div class="app">
+    <div class="carte">
+      <p class="muet">${dateLisible(t.dateCreation)} —
+        ${t.statut==='termine'?('terminé le '+dateLisible(t.dateFin)):'en cours'}</p>
+      <h3>Classement</h3>
+      <table><thead><tr><th>#</th><th>Équipe</th><th>G</th><th>Pts</th><th>Diff</th></tr></thead>
+        <tbody>${clHTML}</tbody></table>
+    </div>
+    ${parties}${finales}
+    <div class="bloc-actions">
+      <button class="secondaire" onclick="exporterTournoi(lireHistorique().find(x=>x.id==='${t.id}'))">💾 Exporter</button>
+      <button class="secondaire" onclick="exporterCSV(lireHistorique().find(x=>x.id==='${t.id}'))">📄 CSV</button>
+      <button onclick="dupliquerTournoi('${t.id}')">📑 Dupliquer comme nouveau</button>
+      <button class="danger" onclick="confirmerSuppHisto('${t.id}')">🗑️ Supprimer</button>
+    </div>
+  </div>`;
+}
+
+/** Duplique un tournoi archivé comme base d'un nouveau concours. */
+function dupliquerTournoi(id){
+  const src=lireHistorique().find(x=>x.id===id);
+  if(!src) return;
+  const ancien=lireJSON(CLE_EN_COURS);
+  if(ancien && ancien.statut==="en_cours") archiverDansHistorique(ancien);
+  const t={
+    id:uuid(), nom:src.nom+" (copie)", dateCreation:maintenantISO(),
+    dateFin:null, statut:"en_cours",
+    equipes:JSON.parse(JSON.stringify(src.equipes)),
+    parties:[], phasesFinales:null, classementFinal:null
+  };
+  t.parties.push(genererAppariements(t,1));
+  etat.tournoi=t;
+  sauvegarder();
+  aller("partie");
+}
+
+function confirmerSuppHisto(id){
+  ouvrirModale(`<h2>Supprimer ce tournoi ?</h2>
+    <p>Cette action est définitive. Le tournoi sera retiré de l'historique.</p>
+    <div class="bloc-actions">
+      <button class="danger" onclick="supprimerDeHistorique('${id}');fermerModale();aller('historique')">
+        Supprimer définitivement</button>
+      <button class="secondaire" onclick="fermerModale()">Annuler</button>
+    </div>`);
+}
+
+/* ===================================================================
+   GESTION REPRISE / NOUVEAU / RÉINITIALISATION
+   =================================================================== */
+function reprendreEnCours(){
+  const t=lireJSON(CLE_EN_COURS);
+  if(!t){ aller("menu"); return; }
+  etat.tournoi=t;
+  aller(t.statut==="termine"?"classementFinal":"partie");
+}
+
+/** Demande de créer un nouveau tournoi (archive l'ancien avant). */
+function demanderNouveau(){
+  ouvrirModale(`<h2>Nouveau tournoi</h2>
+    <p>Un tournoi est en cours. Il sera <strong>archivé dans l'historique</strong>
+       (aucune perte) avant d'en démarrer un nouveau.</p>
+    <div class="bloc-actions">
+      <button onclick="confirmerNouveau()">Archiver puis continuer</button>
+      <button class="secondaire" onclick="fermerModale()">Annuler</button>
+    </div>`);
+}
+function confirmerNouveau(){
+  const ancien=lireJSON(CLE_EN_COURS);
+  if(ancien) archiverDansHistorique(ancien);
+  try{ localStorage.removeItem(CLE_EN_COURS); }catch(_){}
+  etat.tournoi=null;
+  fermerModale();
+  aller("config");
+}
+
+/** Réinitialisation du tournoi en cours — double confirmation + archivage. */
+function confirmerReinit(){
+  ouvrirModale(`<h2>♻️ Réinitialiser ?</h2>
+    <p>Étape 1/2 — Le tournoi en cours sera <strong>archivé</strong> dans
+       l'historique puis retiré de l'écran. Continuer ?</p>
+    <div class="bloc-actions">
+      <button class="danger" onclick="confirmerReinit2()">Continuer</button>
+      <button class="secondaire" onclick="fermerModale()">Annuler</button>
+    </div>`);
+}
+function confirmerReinit2(){
+  ouvrirModale(`<h2>♻️ Confirmation finale</h2>
+    <p>Étape 2/2 — Confirmez-vous définitivement la réinitialisation
+       (le tournoi reste consultable dans l'historique) ?</p>
+    <div class="bloc-actions">
+      <button class="danger" onclick="reinitialiser()">Oui, réinitialiser</button>
+      <button class="secondaire" onclick="fermerModale()">Annuler</button>
+    </div>`);
+}
+function reinitialiser(){
+  if(etat.tournoi) archiverDansHistorique(etat.tournoi);
+  try{ localStorage.removeItem(CLE_EN_COURS); }catch(_){}
+  etat.tournoi=null;
+  fermerModale();
+  aller("menu");
+}
+
+/* ===================================================================
+   MODALE & THÈME
+   =================================================================== */
+function ouvrirModale(html){
+  document.getElementById("zoneModale").innerHTML=
+    `<div class="overlay" onclick="if(event.target===this)fermerModale()">
+      <div class="modale">${html}</div></div>`;
+}
+function fermerModale(){ document.getElementById("zoneModale").innerHTML=""; }
+
+function basculerTheme(){
+  const h=document.documentElement;
+  const t=h.getAttribute("data-theme")==="sombre"?"clair":"sombre";
+  h.setAttribute("data-theme",t);
+  try{ localStorage.setItem(CLE_THEME,t); }catch(_){}
+}
+
+/* ===================================================================
+   DÉMARRAGE
+   =================================================================== */
+function init(){
+  // Restaure le thème
+  try{
+    const th=localStorage.getItem(CLE_THEME);
+    if(th) document.documentElement.setAttribute("data-theme",th);
+  }catch(_){}
+
+  // Test de disponibilité du localStorage
+  try{
+    localStorage.setItem("__test__","1");
+    localStorage.removeItem("__test__");
+  }catch(_){
+    etat.stockageKO=true;
+    majTagSave(true);
+  }
+
+  // Sauvegarde périodique toutes les 15 s (filet de sécurité)
+  setInterval(()=>{ if(etat.tournoi) sauvegarder(true); },15000);
+
+  // Sauvegarde aussi avant fermeture de l'onglet
+  window.addEventListener("beforeunload",()=>{ if(etat.tournoi) sauvegarder(true); });
+
+  // La détection du tournoi en cours est gérée par la bannière du menu
+  aller("menu");
+  majTagSave(etat.stockageKO,"—");
+}
+init();
+</script>
+</body>
+</html>
